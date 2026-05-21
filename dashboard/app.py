@@ -3,6 +3,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+from pathlib import Path
+
 # ==================================================
 # PAGE CONFIG
 # ==================================================
@@ -14,14 +16,28 @@ st.set_page_config(
 )
 
 # ==================================================
+# PATH PROJECT
+# ==================================================
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# ==================================================
 # LOAD DATA
 # ==================================================
 
 @st.cache_data
 def load_data():
-    df = pd.read_csv("../data/dataset_finz.csv")
-    df["timestamp"] = pd.to_datetime(df["timestamp"])
+
+    csv_path = BASE_DIR / "data" / "dataset_finz.csv"
+
+    df = pd.read_csv(csv_path)
+
+    df["timestamp"] = pd.to_datetime(
+        df["timestamp"]
+    )
+
     return df
+
 
 df = load_data()
 
@@ -55,10 +71,14 @@ kategori_filter = st.sidebar.multiselect(
     default=sorted(df["kategori"].unique())
 )
 
-df_filtered = df[df["kategori"].isin(kategori_filter)]
+df_filtered = df[
+    df["kategori"].isin(kategori_filter)
+]
 
 if len(df_filtered) == 0:
-    st.warning("Tidak ada data yang sesuai dengan filter.")
+    st.warning(
+        "Tidak ada data yang sesuai dengan filter."
+    )
     st.stop()
 
 # ==================================================
@@ -146,7 +166,9 @@ daily_spending = (
 
 fig, ax = plt.subplots(figsize=(12,5))
 
-daily_spending.plot(ax=ax)
+daily_spending.plot(
+    ax=ax
+)
 
 ax.set_title("Tren Pengeluaran Harian")
 ax.set_xlabel("Tanggal")
@@ -169,7 +191,9 @@ sns.boxplot(
     ax=ax
 )
 
-ax.set_title("Distribusi Pengeluaran")
+ax.set_title(
+    "Distribusi Pengeluaran"
+)
 
 st.pyplot(fig)
 
@@ -199,7 +223,7 @@ st.header("🤖 Evaluasi Model Machine Learning")
 try:
 
     evaluasi = pd.read_csv(
-        "../models/evaluasi_model.csv"
+        BASE_DIR / "models" / "evaluasi_model.csv"
     )
 
     mae = evaluasi.loc[0, "Value"]
@@ -208,9 +232,23 @@ try:
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric("MAE", f"{mae:,.0f}")
-    col2.metric("RMSE", f"{rmse:,.0f}")
-    col3.metric("R² Score", f"{r2:.4f}")
+    with col1:
+        st.metric(
+            "MAE",
+            f"{mae:,.0f}"
+        )
+
+    with col2:
+        st.metric(
+            "RMSE",
+            f"{rmse:,.0f}"
+        )
+
+    with col3:
+        st.metric(
+            "R² Score",
+            f"{r2:.4f}"
+        )
 
     if r2 > 0.7:
         st.success(
@@ -226,9 +264,12 @@ try:
         )
 
 except Exception as e:
+
     st.warning(
-        f"evaluasi_model.csv tidak ditemukan. ({e})"
+        f"evaluasi_model.csv tidak ditemukan ({e})"
     )
+
+st.divider()
 
 # ==================================================
 # ACTUAL VS PREDICTED
@@ -239,7 +280,7 @@ st.header("🎯 Actual vs Predicted Balance")
 try:
 
     prediksi = pd.read_csv(
-        "../models/hasil_prediksi.csv"
+        BASE_DIR / "models" / "hasil_prediksi.csv"
     )
 
     fig, ax = plt.subplots(figsize=(8,6))
@@ -260,8 +301,9 @@ try:
     st.pyplot(fig)
 
 except Exception as e:
+
     st.warning(
-        f"hasil_prediksi.csv tidak ditemukan. ({e})"
+        f"hasil_prediksi.csv tidak ditemukan ({e})"
     )
 
 st.divider()
@@ -277,7 +319,7 @@ fitur_utama = "Belum tersedia"
 try:
 
     importance = pd.read_csv(
-        "../models/feature_importance.csv"
+        BASE_DIR / "models" / "feature_importance.csv"
     )
 
     fig, ax = plt.subplots(figsize=(10,6))
@@ -295,13 +337,17 @@ try:
 
     st.pyplot(fig)
 
-    fitur_utama = importance.iloc[0]["Feature"]
+    fitur_utama = (
+        importance.iloc[0]["Feature"]
+    )
 
     st.success(
         f"Feature paling berpengaruh terhadap prediksi saldo adalah **{fitur_utama}**."
     )
 
-    st.subheader("Detail Feature Importance")
+    st.subheader(
+        "Detail Feature Importance"
+    )
 
     st.dataframe(
         importance.head(10),
@@ -309,8 +355,9 @@ try:
     )
 
 except Exception as e:
+
     st.warning(
-        f"feature_importance.csv tidak ditemukan. ({e})"
+        f"feature_importance.csv tidak ditemukan ({e})"
     )
 
 st.divider()
@@ -330,7 +377,13 @@ sns.histplot(
     ax=ax
 )
 
-ax.set_title("Distribusi Saldo Bank")
+ax.set_title(
+    "Distribusi Saldo Bank"
+)
+
+ax.set_xlabel(
+    "Saldo Bank"
+)
 
 st.pyplot(fig)
 
@@ -360,7 +413,7 @@ st.markdown(f"""
 
 1. Kategori dengan pengeluaran terbesar adalah **{kategori_terbesar}**.
 2. Terdapat **{over_spending_count} transaksi** yang terindikasi over-spending.
-3. Feature paling penting dalam prediksi saldo adalah **{fitur_utama}**.
+3. Feature paling berpengaruh terhadap prediksi saldo adalah **{fitur_utama}**.
 4. Model machine learning digunakan untuk memprediksi saldo akhir bulan berdasarkan histori transaksi pengguna.
 
 Dashboard ini membantu pengguna memahami pola pengeluaran, memonitor kondisi keuangan, dan mendeteksi potensi over-spending lebih awal.
